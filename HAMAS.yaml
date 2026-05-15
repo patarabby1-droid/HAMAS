@@ -1,0 +1,57 @@
+name: Build HAMAS APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:   # allow manual trigger
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-34
+            build-tools;34.0.0
+            cmake;3.22.1
+            ndk;26.1.10909125
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Create debug keystore (if no keystore.properties)
+        run: |
+          if [ ! -f keystore.properties ]; then
+            keytool -genkey -v -keystore debug.keystore -alias hamas \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=HAMAS, OU=Security, O=Immune, L=City, S=State, C=XX"
+            echo "storeFile=../debug.keystore" > keystore.properties
+            echo "storePassword=android" >> keystore.properties
+            echo "keyAlias=hamas" >> keystore.properties
+            echo "keyPassword=android" >> keystore.properties
+          fi
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hamas-apk
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 30
