@@ -1,0 +1,1 @@
+A streaming behavioral-security architecture that converts kernel-level operating-system telemetry into a heterogeneous temporal execution graph and performs continuous graph-neural inference for anomaly detection, compromise correlation, and attack-surface analysis.
